@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🎮 Neon Tic Tac Toe</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cyan:#00f5ff;--pink:#ff006e;--purple:#bf00ff;
+  --green:#39ff14;--yellow:#ffe600;--orange:#ff6a00;
+  --bg:#05020f;
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:#fff;min-height:100vh;overflow-x:hidden;}
+
+/* ── CANVAS BACKGROUND ── */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ── PAGE SYSTEM ── */
+.page{position:relative;z-index:1;display:none;min-height:100vh;padding:20px 16px 90px;}
+.page.show{display:flex;flex-direction:column;align-items:center;animation:fadeUp .4s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── GLASS ── */
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(14px);border-radius:18px;}
+
+/* ── NEON TITLE ── */
+.ntitle{font-size:clamp(1.8rem,5vw,3.4rem);font-weight:900;letter-spacing:3px;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--cyan),var(--pink),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:glow 3s infinite;text-align:center;}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 18px #00f5ff88);}50%{filter:drop-shadow(0 0 32px #ff006e88);}}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 24px;border:none;border-radius:50px;font-size:.9rem;font-weight:700;
+  letter-spacing:.8px;cursor:pointer;transition:.25s;text-transform:uppercase;white-space:nowrap;}
+.btn:hover{transform:translateY(-2px) scale(1.04);}
+.btn:active{transform:scale(.96);}
+.btn-c{background:linear-gradient(135deg,#00f5ff,#0080ff);color:#000;box-shadow:0 0 16px #00f5ff55;}
+.btn-p{background:linear-gradient(135deg,#ff006e,#bf00ff);color:#fff;box-shadow:0 0 16px #ff006e55;}
+.btn-g{background:linear-gradient(135deg,#39ff14,#00b300);color:#000;box-shadow:0 0 16px #39ff1455;}
+.btn-o{background:linear-gradient(135deg,#ff6a00,#ee0979);color:#fff;box-shadow:0 0 16px #ff6a0055;}
+.btn-y{background:linear-gradient(135deg,#ffe600,#ff8c00);color:#000;box-shadow:0 0 16px #ffe60055;}
+.btn-d{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);}
+.btn-pu{background:linear-gradient(135deg,#4a00e0,#8e2de2);color:#fff;box-shadow:0 0 16px #8e2de255;}
+.btn-sm{padding:8px 16px;font-size:.78rem;}
+
+/* ── WELCOME PAGE ── */
+#pg-welcome{justify-content:center;gap:22px;min-height:100vh;}
+.logo-emoji{font-size:5rem;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.welcome-card{padding:32px 28px;width:min(440px,100%);text-align:center;}
+.sub{font-size:.95rem;color:rgba(255,255,255,.55);letter-spacing:3px;margin-bottom:4px;}
+.theme-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0;}
+.tbtn{padding:9px 18px;border-radius:30px;border:2px solid transparent;cursor:pointer;
+  font-weight:700;font-size:.8rem;letter-spacing:.8px;transition:.25s;text-transform:uppercase;}
+.tbtn:hover,.tbtn.on{transform:scale(1.08);}
+.t-fire{background:linear-gradient(135deg,#ff6a00,#ee0979);color:#fff;border-color:#ff6a00;}
+.t-ocean{background:linear-gradient(135deg,#005c97,#363795);color:#fff;border-color:#005c97;}
+.t-galaxy{background:linear-gradient(135deg,#4a00e0,#8e2de2);color:#fff;border-color:#8e2de2;}
+.wbtn-col{display:flex;flex-direction:column;gap:11px;margin-top:20px;}
+.sound-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;}
+.toggle{width:42px;height:23px;background:rgba(255,255,255,.12);border-radius:12px;cursor:pointer;
+  position:relative;border:1px solid rgba(255,255,255,.2);transition:.3s;}
+.toggle.on{background:var(--cyan);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:15px;height:15px;
+  border-radius:50%;background:#fff;transition:.3s;}
+.toggle.on::after{left:22px;}
+
+/* ── SETUP PAGE ── */
+.setup-wrap{width:min(640px,100%);display:flex;flex-direction:column;gap:16px;}
+.section-title{font-size:.85rem;color:rgba(255,255,255,.5);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.mode-row{display:flex;gap:8px;flex-wrap:wrap;}
+.mdbtn{padding:9px 18px;border-radius:20px;border:2px solid rgba(255,255,255,.18);
+  background:transparent;color:rgba(255,255,255,.55);cursor:pointer;font-size:.82rem;
+  font-weight:700;transition:.25s;text-transform:uppercase;}
+.mdbtn.on{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,.1);}
+.diff-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.player-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:460px){.player-grid{grid-template-columns:1fr;}}
+.pcard{padding:20px;text-align:center;}
+.pcard h3{color:var(--cyan);font-size:.95rem;margin-bottom:12px;letter-spacing:1px;}
+.avatar-wrap{width:84px;height:84px;border-radius:50%;border:3px dashed var(--purple);
+  margin:0 auto 12px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;overflow:hidden;position:relative;transition:.3s;background:rgba(255,255,255,.04);}
+.avatar-wrap:hover{border-color:var(--cyan);box-shadow:0 0 16px #00f5ff44;}
+.avatar-wrap img{width:100%;height:100%;object-fit:cover;display:none;}
+.avatar-wrap .ico{font-size:2rem;color:rgba(255,255,255,.35);}
+input[type=file]{display:none;}
+.txt{width:100%;padding:9px 13px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;
+  font-size:.9rem;outline:none;transition:.25s;}
+.txt:focus{border-color:var(--cyan);box-shadow:0 0 10px #00f5ff33;}
+.txt::placeholder{color:rgba(255,255,255,.28);}
+.setup-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px;}
+
+/* ── ONLINE PAGE ── */
+.online-wrap{width:min(480px,100%);text-align:center;display:flex;flex-direction:column;gap:14px;}
+.code-input{width:100%;padding:14px;background:rgba(255,255,255,.07);
+  border:2px solid rgba(255,255,255,.18);border-radius:14px;color:#fff;
+  font-size:1.3rem;letter-spacing:6px;text-align:center;outline:none;transition:.3s;}
+.code-input:focus{border-color:var(--cyan);}
+.waiting{display:none;align-items:center;justify-content:center;gap:10px;
+  padding:14px;border-radius:12px;background:rgba(255,255,255,.04);}
+.dots span{display:inline-block;width:8px;height:8px;background:var(--cyan);
+  border-radius:50%;margin:0 3px;animation:db 1.2s infinite;}
+.dots span:nth-child(2){animation-delay:.2s;}
+.dots span:nth-child(3){animation-delay:.4s;}
+@keyframes db{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+.code-box{display:none;padding:14px;background:rgba(0,245,255,.07);border:1px solid var(--cyan);border-radius:12px;}
+.big-code{font-size:2rem;font-weight:900;letter-spacing:8px;color:var(--cyan);}
+
+/* ── GAME PAGE ── */
+#pg-game{padding-top:16px;}
+.game-wrap{width:min(560px,100%);display:flex;flex-direction:column;gap:14px;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.game-label{font-size:1.3rem;font-weight:900;letter-spacing:2px;}
+.top-icons{display:flex;gap:8px;align-items:center;}
+
+/* scoreboard */
+.sboard{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;}
+.scard{padding:14px 10px;text-align:center;border-radius:14px;transition:.3s;}
+.scard.active{border-color:var(--green)!important;box-shadow:0 0 18px #39ff1455;}
+.sphoto{width:54px;height:54px;border-radius:50%;margin:0 auto 7px;overflow:hidden;
+  border:3px solid var(--cyan);display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;background:rgba(255,255,255,.08);}
+.sphoto img{width:100%;height:100%;object-fit:cover;display:none;}
+.sname{font-size:.72rem;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.75);margin-bottom:3px;}
+.sscore{font-size:1.9rem;font-weight:900;color:var(--cyan);}
+.smid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;}
+.vs{font-size:1.4rem;font-weight:900;color:var(--pink);}
+.gcnt{font-size:.7rem;color:rgba(255,255,255,.45);}
+.draws{font-size:.7rem;color:var(--yellow);}
+
+/* turn bar */
+.turn-bar{text-align:center;padding:9px 14px;border-radius:10px;
+  font-weight:700;font-size:.92rem;letter-spacing:.8px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);}
+.turn-bar span{color:var(--cyan);}
+
+/* board */
+.board-wrap{position:relative;}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px;border-radius:18px;
+  background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);
+  box-shadow:0 0 30px #00f5ff22,0 0 60px #ff006e11;}
+.cell{aspect-ratio:1;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;overflow:hidden;position:relative;
+  background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);transition:.25s;}
+.cell:hover:not(.taken){background:rgba(255,255,255,.12);border-color:var(--cyan);
+  box-shadow:0 0 14px #00f5ff44;transform:scale(1.03);}
+.cell.taken{cursor:default;}
+.cell img{width:68%;height:68%;object-fit:cover;border-radius:50%;
+  animation:pop .3s cubic-bezier(.34,1.56,.64,1);
+  border:3px solid var(--cyan);box-shadow:0 0 14px #00f5ff88;}
+.cell img.p2{border-color:var(--pink);box-shadow:0 0 14px #ff006e88;}
+@keyframes pop{0%{transform:scale(0) rotate(-15deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.cell.win{animation:wcell .55s ease infinite alternate;}
+@keyframes wcell{from{box-shadow:0 0 8px var(--green);}to{box-shadow:0 0 36px var(--green),0 0 54px var(--green);border-color:var(--green);}}
+
+/* broken glass */
+.crack-svg{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:18px;z-index:5;}
+.crack-svg.shatter{animation:shatter .7s ease forwards;}
+@keyframes shatter{0%{opacity:0}20%{opacity:1}100%{opacity:.65}}
+
+/* action buttons */
+.action-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+
+/* ── RESULT POPUP ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(10px);
+  z-index:200;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:.35s;}
+.overlay.show{opacity:1;pointer-events:all;}
+.popup{padding:36px 28px;text-align:center;max-width:400px;width:90%;position:relative;overflow:hidden;}
+.popup.bounce{animation:bounce .55s cubic-bezier(.34,1.56,.64,1);}
+@keyframes bounce{from{transform:scale(.35) rotate(-8deg)}to{transform:scale(1) rotate(0)}}
+.win-photo{width:110px;height:110px;border-radius:50%;margin:0 auto 16px;overflow:hidden;
+  border:4px solid var(--green);box-shadow:0 0 36px #39ff1466;
+  display:flex;align-items:center;justify-content:center;font-size:3rem;background:rgba(255,255,255,.08);}
+.win-photo img{width:100%;height:100%;object-fit:cover;display:none;}
+.pop-title{font-size:1.9rem;font-weight:900;margin-bottom:8px;}
+.pop-sub{font-size:.95rem;color:rgba(255,255,255,.65);margin-bottom:4px;}
+.pop-score{font-size:1.4rem;font-weight:900;color:var(--yellow);margin:14px 0;}
+.pop-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
+.confetti-box{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+@keyframes cfall{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(500px) rotate(720deg);opacity:0}}
+
+/* ── SCORES PAGE ── */
+.scores-wrap{width:min(580px,100%);}
+.stbl{width:100%;border-collapse:collapse;margin-top:16px;}
+.stbl th,.stbl td{padding:11px 14px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08);}
+.stbl th{color:var(--cyan);font-size:.78rem;letter-spacing:2px;}
+
+/* ── INSTRUCTIONS PAGE ── */
+.inst-wrap{width:min(580px,100%);display:flex;flex-direction:column;gap:12px;}
+.inst-card{padding:20px 22px;}
+.inst-card h3{color:var(--cyan);font-size:.88rem;letter-spacing:1.5px;margin-bottom:9px;text-transform:uppercase;}
+.inst-card li{list-style:none;padding:5px 0 5px 18px;position:relative;
+  color:rgba(255,255,255,.78);font-size:.87rem;line-height:1.6;}
+.inst-card li::before{content:'▸';position:absolute;left:0;color:var(--pink);}
+
+/* ── BOTTOM NAV ── */
+.bnav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:4px;
+  padding:10px 14px;background:rgba(5,2,15,.92);backdrop-filter:blur(18px);
+  border-top:1px solid rgba(255,255,255,.08);z-index:100;flex-wrap:wrap;}
+.nbtn{padding:7px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.04);color:rgba(255,255,255,.55);cursor:pointer;
+  font-size:.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+  transition:.25s;display:flex;align-items:center;gap:5px;}
+.nbtn:hover,.nbtn.on{background:rgba(0,245,255,.12);border-color:var(--cyan);color:var(--cyan);}
+
+/* ── UTILS ── */
+.mt8{margin-top:8px;}.mt16{margin-top:16px;}.tc{text-align:center;}
+.muted{color:rgba(255,255,255,.45);font-size:.82rem;}
+.sep{color:rgba(255,255,255,.25);text-align:center;margin:8px 0;}
+
+/* Theme tints */
+body.fire .board{box-shadow:0 0 30px #ff6a0033,0 0 60px #ee097922;}
+body.fire .cell img{border-color:var(--orange);box-shadow:0 0 14px #ff6a0088;}
+body.fire .cell img.p2{border-color:#ee0979;box-shadow:0 0 14px #ee097988;}
+body.fire .ntitle{background:linear-gradient(90deg,#ff6a00,#ee0979,#ff6a00);-webkit-background-clip:text;background-clip:text;}
+body.ocean .board{box-shadow:0 0 30px #00b4db33,0 0 60px #0083b022;}
+body.ocean .cell img{border-color:#00b4db;box-shadow:0 0 14px #00b4db88;}
+body.ocean .cell img.p2{border-color:#0083b0;box-shadow:0 0 14px #0083b088;}
+body.ocean .ntitle{background:linear-gradient(90deg,#00b4db,#0083b0,#00b4db);-webkit-background-clip:text;background-clip:text;}
+body.galaxy .board{box-shadow:0 0 30px #8e2de233,0 0 60px #4a00e022;}
+body.galaxy .cell img{border-color:#8e2de2;box-shadow:0 0 14px #8e2de288;}
+body.galaxy .cell img.p2{border-color:#4a00e0;box-shadow:0 0 14px #4a00e088;}
+body.galaxy .ntitle{background:linear-gradient(90deg,#8e2de2,#4a00e0,#8e2de2);-webkit-background-clip:text;background-clip:text;}
+</style>
+</head>
+<body class="galaxy">
+
+<canvas id="bg"></canvas>
+
+<!-- ════════════ WELCOME ════════════ -->
+<div id="pg-welcome" class="page show">
+  <div class="logo-emoji">🎮</div>
+  <div class="ntitle">Tic Tac Toe</div>
+  <div class="sub">★ NEON EDITION ★</div>
+  <div class="glass welcome-card">
+    <p class="muted" style="margin-bottom:12px;">Choose your battlefield theme:</p>
+    <div class="theme-row">
+      <button class="tbtn t-fire" onclick="setTheme('fire')">🔥 Fire</button>
+      <button class="tbtn t-ocean" onclick="setTheme('ocean')">🌊 Ocean</button>
+      <button class="tbtn t-galaxy on" id="themeGalaxyBtn" onclick="setTheme('galaxy')">🌌 Galaxy</button>
+    </div>
+    <div class="wbtn-col">
+      <button class="btn btn-c" onclick="nav('pg-setup')">🚀 Start New Game</button>
+      <button class="btn btn-p" onclick="nav('pg-inst')">📖 How to Play</button>
+      <button class="btn btn-pu" onclick="nav('pg-scores')">🏆 Scoreboard</button>
+    </div>
+    <div class="sound-row">
+      <span class="muted" style="font-size:.88rem;">🔊 Sound</span>
+      <div class="toggle on" id="sndToggle" onclick="toggleSound()"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SETUP ════════════ -->
+<div id="pg-setup" class="page">
+  <div class="setup-wrap">
+    <div class="ntitle" style="font-size:1.6rem;">⚙️ Game Setup</div>
+
+    <!-- Mode -->
+    <div class="glass" style="padding:18px 20px;">
+      <div class="section-title">Game Mode</div>
+      <div class="mode-row">
+        <button class="mdbtn on" id="md-pvp" onclick="setMode('pvp')">👥 2 Players</button>
+        <button class="mdbtn" id="md-pvc" onclick="setMode('pvc')">🤖 vs Computer</button>
+        <button class="mdbtn" id="md-online" onclick="setMode('online')">🌐 Online</button>
+      </div>
+      <div class="diff-row" id="diff-row" style="display:none;">
+        <button class="mdbtn on" id="df-easy" onclick="setDiff('easy')">🟢 Easy</button>
+        <button class="mdbtn" id="df-medium" onclick="setDiff('medium')">🟡 Medium</button>
+        <button class="mdbtn" id="df-hard" onclick="setDiff('hard')">🔴 Hard</button>
+      </div>
+    </div>
+
+    <!-- Players -->
+    <div class="player-grid">
+      <div class="glass pcard">
+        <h3>⚡ Player 1</h3>
+        <div class="avatar-wrap" onclick="document.getElementById('f1').click()">
+          <img id="prev1" alt="P1"/><span class="ico" id="ico1">📷</span>
+        </div>
+        <input type="file" id="f1" accept="image/*" onchange="loadImg(1,this)"/>
+        <input class="txt" id="n1" placeholder="Enter name…" value="Player 1" maxlength="14"/>
+      </div>
+      <div class="glass pcard" id="p2card">
+        <h3 id="p2h">⚡ Player 2</h3>
+        <div class="avatar-wrap" onclick="document.getElementById('f2').click()">
+          <img id="prev2" alt="P2"/><span class="ico" id="ico2">📷</span>
+        </div>
+        <input type="file" id="f2" accept="image/*" onchange="loadImg(2,this)"/>
+        <input class="txt" id="n2" placeholder="Enter name…" value="Player 2" maxlength="14"/>
+      </div>
+    </div>
+
+    <div class="setup-actions">
+      <button class="btn btn-g" onclick="startGame()">▶ Start Game</button>
+      <button class="btn btn-d" onclick="nav('pg-welcome')">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ ONLINE ════════════ -->
+<div id="pg-online" class="page">
+  <div class="online-wrap">
+    <div class="ntitle" style="font-size:1.5rem;">🌐 Online Mode</div>
+    <div class="glass" style="padding:26px 22px;">
+      <p class="muted" style="margin-bottom:14px;">Share a room code with your friend</p>
+      <button class="btn btn-c" style="width:100%;margin-bottom:12px;" onclick="createRoom()">➕ Create Room</button>
+      <div class="sep">— OR —</div>
+      <input class="code-input" id="roomIn" placeholder="ROOM CODE" maxlength="6" oninput="this.value=this.value.toUpperCase()"/>
+      <button class="btn btn-p" style="width:100%;margin-top:8px;" onclick="joinRoom()">🚪 Join Room</button>
+      <div class="waiting" id="waitBox">
+        <span style="font-size:.88rem;">Waiting for opponent</span>
+        <div class="dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-box" id="codeBox">
+        <p class="muted" style="font-size:.78rem;margin-bottom:6px;">Your Room Code:</p>
+        <div class="big-code" id="codeText"></div>
+        <p class="muted" style="font-size:.72rem;margin-top:6px;">Share with your friend!</p>
+      </div>
+    </div>
+    <div class="glass" style="padding:12px 16px;">
+      <p style="color:var(--yellow);font-size:.8rem;text-align:center;">
+        ⚠️ Online mode is simulated for demo. Add a WebSocket/Firebase backend for real multiplayer.
+      </p>
+    </div>
+    <button class="btn btn-d" onclick="nav('pg-setup')">← Back</button>
+  </div>
+</div>
+
+<!-- ════════════ GAME ════════════ -->
+<div id="pg-game" class="page">
+  <div class="game-wrap">
+
+    <!-- Top bar -->
+    <div class="top-bar">
+      <div class="game-label ntitle" id="gameLabel" style="font-size:1.2rem;">🌌 GALAXY</div>
+      <div class="top-icons">
+        <span id="sndIcon" onclick="toggleSound()" style="cursor:pointer;font-size:1.1rem;">🔊</span>
+        <button class="btn btn-sm btn-d" onclick="nav('pg-welcome')">🏠 Home</button>
+      </div>
+    </div>
+
+    <!-- Scoreboard -->
+    <div class="sboard">
+      <div class="glass scard" id="sc1">
+        <div class="sphoto" id="sp1"><img id="spi1" alt=""/><span id="spe1">😊</span></div>
+        <div class="sname" id="sn1">PLAYER 1</div>
+        <div class="sscore" id="ss1">0</div>
+      </div>
+      <div class="smid">
+        <div class="vs">VS</div>
+        <div class="gcnt" id="gcnt">Game #1</div>
+        <div class="draws" id="sdraw">🤝 0</div>
+      </div>
+      <div class="glass scard" id="sc2">
+        <div class="sphoto" id="sp2" style="border-color:var(--pink)"><img id="spi2" alt=""/><span id="spe2">😎</span></div>
+        <div class="sname" id="sn2">PLAYER 2</div>
+        <div class="sscore" id="ss2" style="color:var(--pink)">0</div>
+      </div>
+    </div>
+
+    <!-- Turn indicator -->
+    <div class="turn-bar"><span id="turnTxt">Player 1's turn ⚡</span></div>
+
+    <!-- Board -->
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+      <!-- crack SVG -->
+      <svg class="crack-svg" id="crackSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="rgba(255,255,255,.85)" stroke-width="1.4" fill="none">
+          <line x1="200" y1="200" x2="40"  y2="20"/><line x1="200" y1="200" x2="8"   y2="140"/>
+          <line x1="200" y1="200" x2="25"  y2="270"/><line x1="200" y1="200" x2="75" y2="390"/>
+          <line x1="200" y1="200" x2="195" y2="400"/><line x1="200" y1="200" x2="325" y2="395"/>
+          <line x1="200" y1="200" x2="393" y2="295"/><line x1="200" y1="200" x2="396" y2="175"/>
+          <line x1="200" y1="200" x2="372" y2="55"/><line x1="200" y1="200" x2="248"  y2="8"/>
+          <line x1="200" y1="200" x2="128" y2="4"/>
+          <line x1="40"  y1="20"  x2="128" y2="4"/><line x1="40" y1="20" x2="8" y2="140"/>
+          <line x1="8"   y1="140" x2="25" y2="270"/><line x1="25" y1="270" x2="75" y2="390"/>
+          <line x1="75"  y1="390" x2="195" y2="400"/><line x1="195" y1="400" x2="325" y2="395"/>
+          <line x1="325" y1="395" x2="393" y2="295"/><line x1="393" y1="295" x2="396" y2="175"/>
+          <line x1="396" y1="175" x2="372" y2="55"/><line x1="372" y1="55"  x2="248" y2="8"/>
+        </g>
+        <circle cx="200" cy="200" r="5" fill="rgba(255,255,255,.95)"/>
+        <circle cx="200" cy="200" r="18" fill="rgba(255,255,255,.08)"/>
+      </svg>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="action-row">
+      <button class="btn btn-sm btn-g"  onclick="restartGame()">🔄 Restart</button>
+      <button class="btn btn-sm btn-c"  onclick="newGame()">🆕 New Game</button>
+      <button class="btn btn-sm btn-o"  onclick="resetScores()">🗑 Reset Score</button>
+      <button class="btn btn-sm btn-p"  onclick="changePlayers()">👥 Change Players</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════ SCOREBOARD ════════════ -->
+<div id="pg-scores" class="page">
+  <div class="scores-wrap">
+    <div class="ntitle" style="font-size:1.6rem;">🏆 Scoreboard</div>
+    <div class="glass" style="padding:18px;overflow-x:auto;width:100%;">
+      <table class="stbl">
+        <thead>
+          <tr>
+            <th>#</th><th>Player</th><th>Wins</th><th>Draws</th><th>Games</th><th>Win %</th>
+          </tr>
+        </thead>
+        <tbody id="stbody">
+          <tr><td colspan="6" style="color:rgba(255,255,255,.35);padding:28px;">No games yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+      <button class="btn btn-c" onclick="nav('pg-game')">🎮 Play</button>
+      <button class="btn btn-d" onclick="nav('pg-welcome')">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ INSTRUCTIONS ════════════ -->
+<div id="pg-inst" class="page">
+  <div class="inst-wrap">
+    <div class="ntitle" style="font-size:1.6rem;">📖 How to Play</div>
+    <div class="glass inst-card">
+      <h3>🎯 Objective</h3>
+      <ul>
+        <li>Get three of your photos in a row — horizontally, vertically, or diagonally</li>
+        <li>Block your opponent from completing their row first</li>
+        <li>Player with the most wins across all games wins the session!</li>
+      </ul>
+    </div>
+    <div class="glass inst-card">
+      <h3>🎮 Game Modes</h3>
+      <ul>
+        <li><b>2 Players (Local)</b> — Two players on the same device, alternate turns</li>
+        <li><b>vs Computer</b> — Challenge the AI on Easy, Medium, or Hard</li>
+        <li><b>Online</b> — Create or join a room code to play with a remote friend</li>
+      </ul>
+    </div>
+    <div class="glass inst-card">
+      <h3>⚡ AI Difficulty</h3>
+      <ul>
+        <li><b>Easy</b> — Moves randomly, great for beginners</li>
+        <li><b>Medium</b> — Wins when possible and blocks you, no deep search</li>
+        <li><b>Hard</b> — Full Minimax with alpha-beta pruning, nearly unbeatable</li>
+      </ul>
+    </div>
+    <div class="glass inst-card">
+      <h3>🔘 Buttons Explained</h3>
+      <ul>
+        <li><b>Restart</b> — Clears the board, same scores and game number</li>
+        <li><b>New Game</b> — Clears board and increments game counter</li>
+        <li><b>Reset Score</b> — Wipes all scores and draws to zero</li>
+        <li><b>Change Players</b> — Returns to setup screen</li>
+        <li><b>Sound icon</b> — Toggle all sound effects on/off</li>
+        <li><b>🏠 Home</b> — Returns to the welcome page</li>
+      </ul>
+    </div>
+    <div class="glass inst-card">
+      <h3>✨ Special Effects</h3>
+      <ul>
+        <li>Winning cells pulse in neon green</li>
+        <li>Board glass shatters with crack animation + sound when game ends</li>
+        <li>Winner popup shows their photo, name, and congratulations</li>
+        <li>Confetti explosion for the winner!</li>
+        <li>Keyboard shortcut <b>S</b> — toggle sound</li>
+      </ul>
+    </div>
+    <button class="btn btn-c" onclick="nav('pg-welcome')">← Back</button>
+  </div>
+</div>
+
+<!-- ════════════ RESULT POPUP ════════════ -->
+<div class="overlay" id="popup">
+  <div class="glass popup" id="popupBox">
+    <div class="confetti-box" id="cbox"></div>
+    <div class="win-photo" id="wpPhoto"><img id="wpImg" alt=""/><span id="wpEmoji">🏆</span></div>
+    <div class="pop-title" id="popTitle">🎉 Winner!</div>
+    <div class="pop-sub" id="popSub">Congratulations!</div>
+    <div class="pop-score" id="popScore"></div>
+    <div class="pop-btns">
+      <button class="btn btn-g"  onclick="popPlayAgain()">▶ Play Again</button>
+      <button class="btn btn-c"  onclick="popScores()">🏆 Scores</button>
+      <button class="btn btn-d"  onclick="popHome()">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ BOTTOM NAV ════════════ -->
+<nav class="bnav">
+  <button class="nbtn" onclick="nav('pg-welcome')">🏠 Home</button>
+  <button class="nbtn" onclick="nav('pg-setup')">⚙️ Setup</button>
+  <button class="nbtn" onclick="nav('pg-game')">🎮 Game</button>
+  <button class="nbtn" onclick="nav('pg-scores')">🏆 Scores</button>
+  <button class="nbtn" onclick="nav('pg-inst')">📖 Help</button>
+</nav>
+
+<script>
+/* ══════════════════════════════════════════
+   BACKGROUND CANVAS
+══════════════════════════════════════════ */
+(function(){
+  const cv = document.getElementById('bg');
+  const cx = cv.getContext('2d');
+  let W, H;
+  const stars=[], pars=[], fires=[];
+
+  function resize(){
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    stars.length=0; pars.length=0; fires.length=0;
+    for(let i=0;i<130;i++) stars.push({x:rnd(W),y:rnd(H),r:rnd(1.6)+.3,o:rnd(.9)+.1,tw:rnd(6.28),sp:rnd(.3)+.1});
+    for(let i=0;i<35;i++) pars.push(mkPar());
+    for(let i=0;i<55;i++) fires.push(mkFire());
+  }
+  function rnd(n){return Math.random()*n;}
+  function mkPar(){return{x:rnd(innerWidth),y:rnd(innerHeight),vx:(rnd(1)-.5)*.6,vy:(rnd(1)-.5)*.6,r:rnd(2.5)+.8,h:rnd(360),o:rnd(.5)+.15};}
+  function mkFire(){return{x:rnd(innerWidth),y:innerHeight+10,vx:(rnd(2)-1)*1.5,vy:-(rnd(2.5)+.8),r:rnd(5)+2,life:1,decay:rnd(.018)+.008,h:rnd(40)};}
+
+  let fr=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    fr++;
+    cx.clearRect(0,0,W,H);
+    const th=document.body.className;
+    // BG gradient
+    const g=cx.createLinearGradient(0,0,W,H);
+    if(th.includes('fire')){g.addColorStop(0,'#160003');g.addColorStop(.5,'#2a0505');g.addColorStop(1,'#180800');}
+    else if(th.includes('ocean')){g.addColorStop(0,'#00080f');g.addColorStop(.5,'#00111f');g.addColorStop(1,'#000720');}
+    else{g.addColorStop(0,'#05020f');g.addColorStop(.4,'#0a0520');g.addColorStop(1,'#040012');}
+    cx.fillStyle=g; cx.fillRect(0,0,W,H);
+
+    // Stars
+    stars.forEach(s=>{
+      s.tw+=.025; s.y-=s.sp*.12;
+      if(s.y<0) s.y=H;
+      const oo=s.o*(.7+.3*Math.sin(s.tw));
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,6.28);
+      cx.fillStyle = th.includes('fire')?`rgba(255,200,120,${oo})`:th.includes('ocean')?`rgba(120,210,255,${oo})`:`rgba(255,255,255,${oo})`;
+      cx.fill();
+    });
+
+    // Galaxy nebula
+    if(!th.includes('fire')&&!th.includes('ocean')){
+      for(let i=0;i<3;i++){
+        const nx=W*.2+i*W*.3+Math.sin(fr*.005+i)*45;
+        const ny=H*.35+Math.cos(fr*.004+i)*70;
+        const gr=cx.createRadialGradient(nx,ny,0,nx,ny,160);
+        gr.addColorStop(0,`hsla(${260+i*40},80%,50%,.1)`);
+        gr.addColorStop(1,'transparent');
+        cx.fillStyle=gr; cx.beginPath(); cx.arc(nx,ny,160,0,6.28); cx.fill();
+      }
+    }
+    // Ocean waves
+    if(th.includes('ocean')){
+      for(let w=0;w<6;w++){
+        cx.beginPath(); cx.moveTo(0,H*.55+w*38);
+        for(let x=0;x<=W;x+=18) cx.lineTo(x, H*.55+w*38+Math.sin(x*.012+fr*.028+w)*18);
+        cx.strokeStyle=`rgba(0,180,255,${.03+w*.008})`; cx.lineWidth=2; cx.stroke();
+      }
+    }
+    // Fire particles
+    if(th.includes('fire')){
+      fires.forEach(f=>{
+        f.x+=f.vx; f.y+=f.vy; f.life-=f.decay;
+        if(f.life<=0||f.y<H*.45) Object.assign(f,mkFire());
+        cx.beginPath(); cx.arc(f.x,f.y,f.r*f.life,0,6.28);
+        cx.fillStyle=`hsla(${f.h},100%,56%,${f.life*.28})`; cx.fill();
+      });
+    }
+    // Floating particles
+    pars.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.h+=.4;
+      if(p.x<0||p.x>W) p.vx*=-1;
+      if(p.y<0||p.y>H) p.vy*=-1;
+      cx.beginPath(); cx.arc(p.x,p.y,p.r,0,6.28);
+      cx.fillStyle = th.includes('fire')?`hsla(${p.h%60},100%,56%,${p.o})`
+                    :th.includes('ocean')?`hsla(${180+p.h%60},100%,62%,${p.o})`
+                    :`hsla(${p.h},100%,70%,${p.o})`;
+      cx.fill();
+    });
+  }
+  window.addEventListener('resize',resize);
+  resize(); loop();
+})();
+
+/* ══════════════════════════════════════════
+   AUDIO
+══════════════════════════════════════════ */
+let soundOn=true;
+let actx=null;
+function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+
+function sfx(type){
+  if(!soundOn) return;
+  try{
+    const a=ac(), t=a.currentTime;
+    if(type==='click'){
+      const o=a.createOscillator(),g=a.createGain();
+      o.connect(g);g.connect(a.destination);
+      o.frequency.setValueAtTime(600,t); o.frequency.exponentialRampToValueAtTime(300,t+.1);
+      g.gain.setValueAtTime(.28,t); g.gain.exponentialRampToValueAtTime(.001,t+.12);
+      o.start(t); o.stop(t+.12);
+    } else if(type==='place'){
+      const o=a.createOscillator(),g=a.createGain();
+      o.type='sine'; o.connect(g);g.connect(a.destination);
+      o.frequency.setValueAtTime(380,t); o.frequency.exponentialRampToValueAtTime(620,t+.14);
+      g.gain.setValueAtTime(.35,t); g.gain.exponentialRampToValueAtTime(.001,t+.16);
+      o.start(t); o.stop(t+.16);
+    } else if(type==='win'){
+      [523,659,784,1047].forEach((f,i)=>{
+        const o=a.createOscillator(),g=a.createGain();
+        o.type='triangle'; o.connect(g);g.connect(a.destination);
+        const s=t+i*.13,e=s+.22;
+        o.frequency.value=f; g.gain.setValueAtTime(.38,s); g.gain.exponentialRampToValueAtTime(.001,e);
+        o.start(s); o.stop(e);
+      });
+    } else if(type==='draw'){
+      const o=a.createOscillator(),g=a.createGain();
+      o.type='sawtooth'; o.connect(g);g.connect(a.destination);
+      o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(100,t+.4);
+      g.gain.setValueAtTime(.28,t); g.gain.exponentialRampToValueAtTime(.001,t+.42);
+      o.start(t); o.stop(t+.42);
+    } else if(type==='glass'){
+      const sz=a.sampleRate*.55, buf=a.createBuffer(1,sz,a.sampleRate);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<sz;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/sz,1.8);
+      const src=a.createBufferSource(), hp=a.createBiquadFilter(), g=a.createGain();
+      src.buffer=buf; hp.type='highpass'; hp.frequency.value=2800; g.gain.value=.65;
+      src.connect(hp); hp.connect(g); g.connect(a.destination); src.start(t);
+    } else if(type==='start'){
+      const o=a.createOscillator(),g=a.createGain();
+      o.type='sine'; o.connect(g);g.connect(a.destination);
+      o.frequency.setValueAtTime(280,t); o.frequency.exponentialRampToValueAtTime(950,t+.32);
+      g.gain.setValueAtTime(.38,t); g.gain.exponentialRampToValueAtTime(.001,t+.34);
+      o.start(t); o.stop(t+.34);
+    }
+  }catch(e){}
+}
+
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('sndToggle').className='toggle'+(soundOn?' on':'');
+  document.getElementById('sndIcon').textContent=soundOn?'🔊':'🔇';
+}
+
+/* ══════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════ */
+function nav(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  const pg=document.getElementById(id);
+  if(pg){ pg.classList.add('show'); }
+  if(id==='pg-scores') renderScores();
+  sfx('click');
+}
+
+/* ══════════════════════════════════════════
+   THEME
+══════════════════════════════════════════ */
+const themeLabels={fire:'🔥 FIRE',ocean:'🌊 OCEAN',galaxy:'🌌 GALAXY'};
+function setTheme(t){
+  document.body.className=t;
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));
+  const map={fire:'t-fire',ocean:'t-ocean',galaxy:'t-galaxy'};
+  document.querySelectorAll('.'+map[t]).forEach(b=>b.classList.add('on'));
+  document.getElementById('gameLabel').textContent=themeLabels[t]||'🌌 GALAXY';
+  sfx('click');
+}
+
+/* ══════════════════════════════════════════
+   PHOTO LOAD
+══════════════════════════════════════════ */
+function loadImg(p,inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    G.photos[p]=e.target.result;
+    const img=document.getElementById('prev'+p);
+    const ico=document.getElementById('ico'+p);
+    img.src=e.target.result; img.style.display='block'; ico.style.display='none';
+    syncScorePhotos();
+  };
+  r.readAsDataURL(f);
+}
+
+/* ══════════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════════ */
+const G={
+  board:Array(9).fill(0),  // 0=empty,1=p1,2=p2
+  turn:1,
+  over:false,
+  mode:'pvp',       // pvp|pvc|online
+  diff:'medium',    // easy|medium|hard
+  names:{1:'Player 1',2:'Player 2'},
+  photos:{1:null,2:null},
+  scores:{1:0,2:0,draws:0},
+  gameNum:1
+};
+
+const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+/* ── Setup callbacks ── */
+function setMode(m){
+  G.mode=m;
+  ['pvp','pvc','online'].forEach(x=>document.getElementById('md-'+x).classList.remove('on'));
+  document.getElementById('md-'+m).classList.add('on');
+  document.getElementById('diff-row').style.display=m==='pvc'?'flex':'none';
+  document.getElementById('p2h').textContent=m==='pvc'?'🤖 Computer':m==='online'?'🌐 Opponent':'⚡ Player 2';
+  sfx('click');
+}
+function setDiff(d){
+  G.diff=d;
+  ['easy','medium','hard'].forEach(x=>document.getElementById('df-'+x).classList.remove('on'));
+  document.getElementById('df-'+d).classList.add('on');
+  sfx('click');
+}
+
+/* ── Start game ── */
+function startGame(){
+  G.names[1]=document.getElementById('n1').value.trim()||'Player 1';
+  G.names[2]=document.getElementById('n2').value.trim()||(G.mode==='pvc'?'Computer':'Player 2');
+  if(G.mode==='online'){ nav('pg-online'); return; }
+  sfx('start');
+  initBoard();
+  syncScorePhotos();
+  updateScoreUI();
+  nav('pg-game');
+}
+
+function initBoard(){
+  G.board=Array(9).fill(0);
+  G.turn=1;
+  G.over=false;
+  document.getElementById('crackSvg').classList.remove('shatter');
+  renderBoard();
+  updateTurn();
+}
+
+/* ══════════════════════════════════════════
+   BOARD RENDER
+══════════════════════════════════════════ */
+function renderBoard(winLine){
+  const bd=document.getElementById('board');
+  bd.innerHTML='';
+  G.board.forEach((v,i)=>{
+    const cell=document.createElement('div');
+    cell.className='cell'+(v?' taken':'');
+    if(winLine&&winLine.includes(i)) cell.classList.add('win');
+    if(v){
+      const img=document.createElement('img');
+      img.src=G.photos[v]||defaultAvatar(v);
+      if(v===2) img.classList.add('p2');
+      cell.appendChild(img);
+    }
+    cell.addEventListener('click',()=>cellClick(i));
+    bd.appendChild(cell);
+  });
+}
+
+function defaultAvatar(p){
+  const c=document.createElement('canvas');
+  c.width=100;c.height=100;
+  const x=c.getContext('2d');
+  const cols=p===1?['#00f5ff','#0055ff']:['#ff006e','#9b00ff'];
+  const gr=x.createRadialGradient(50,50,8,50,50,50);
+  gr.addColorStop(0,cols[0]);gr.addColorStop(1,cols[1]);
+  x.fillStyle=gr; x.beginPath(); x.arc(50,50,50,0,6.28); x.fill();
+  x.font='46px serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText(p===1?'😊':'😎',50,54);
+  return c.toDataURL();
+}
+
+/* ══════════════════════════════════════════
+   TURN / CLICK / AI
+══════════════════════════════════════════ */
+function updateTurn(){
+  document.getElementById('turnTxt').innerHTML=
+    `<span>${G.names[G.turn]}</span>'s turn ${G.turn===1?'⚡':'🌟'}`;
+  document.getElementById('sc1').className='glass scard'+(G.turn===1&&!G.over?' active':'');
+  document.getElementById('sc2').className='glass scard'+(G.turn===2&&!G.over?' active':'');
+}
+
+function cellClick(i){
+  if(G.over||G.board[i]) return;
+  if(G.mode==='pvc'&&G.turn===2) return;
+  placeMove(i,G.turn);
+}
+
+function placeMove(i,p){
+  G.board[i]=p;
+  sfx('place');
+  const res=checkWin();
+  if(res!==null){
+    renderBoard(res.line);
+    endGame(res);
+    return;
+  }
+  G.turn=G.turn===1?2:1;
+  renderBoard();
+  updateTurn();
+  if(G.mode==='pvc'&&G.turn===2&&!G.over) setTimeout(aiMove,480);
+}
+
+function checkWin(){
+  for(const [a,b,c] of WINS){
+    if(G.board[a]&&G.board[a]===G.board[b]&&G.board[a]===G.board[c])
+      return{winner:G.board[a],line:[a,b,c]};
+  }
+  if(G.board.every(v=>v)) return{winner:0,line:[]};
+  return null;
+}
+
+function endGame(res){
+  G.over=true;
+  if(res.winner) G.scores[res.winner]++;
+  else G.scores.draws++;
+  updateScoreUI();
+  setTimeout(()=>{
+    document.getElementById('crackSvg').classList.add('shatter');
+    sfx('glass');
+  },320);
+  sfx(res.winner?'win':'draw');
+  setTimeout(()=>showPopup(res),1300);
+}
+
+/* ── AI ── */
+function aiMove(){
+  if(G.over) return;
+  let m;
+  if(G.diff==='easy') m=aiEasy();
+  else if(G.diff==='medium') m=aiMedium();
+  else m=aiHard();
+  if(m!==undefined) placeMove(m,2);
+}
+function aiEasy(){
+  const e=G.board.map((v,i)=>!v?i:-1).filter(i=>i>=0);
+  return e[Math.floor(Math.random()*e.length)];
+}
+function aiMedium(){
+  const w=findWin(2); if(w>=0) return w;
+  const b=findWin(1); if(b>=0) return b;
+  if(!G.board[4]) return 4;
+  return aiEasy();
+}
+function findWin(p){
+  for(const [a,b,c] of WINS){
+    const v=[G.board[a],G.board[b],G.board[c]];
+    if(v.filter(x=>x===p).length===2&&v.includes(0))
+      return [a,b,c][v.indexOf(0)];
+  }
+  return -1;
+}
+function aiHard(){
+  let best=-99,move=0;
+  G.board.forEach((v,i)=>{
+    if(!v){
+      G.board[i]=2;
+      const s=mm(G.board,0,false,-100,100);
+      G.board[i]=0;
+      if(s>best){best=s;move=i;}
+    }
+  });
+  return move;
+}
+function mm(b,d,mx,al,be){
+  const r=qchk(b);
+  if(r!==null) return r===2?10-d:r===1?d-10:0;
+  if(mx){
+    let v=-99;
+    for(let i=0;i<9;i++) if(!b[i]){b[i]=2;v=Math.max(v,mm(b,d+1,false,al,be));b[i]=0;al=Math.max(al,v);if(be<=al)break;}
+    return v;
+  } else {
+    let v=99;
+    for(let i=0;i<9;i++) if(!b[i]){b[i]=1;v=Math.min(v,mm(b,d+1,true,al,be));b[i]=0;be=Math.min(be,v);if(be<=al)break;}
+    return v;
+  }
+}
+function qchk(b){
+  for(const[a,c,e]of WINS) if(b[a]&&b[a]===b[c]&&b[a]===b[e]) return b[a];
+  if(b.every(v=>v)) return 0;
+  return null;
+}
+
+/* ══════════════════════════════════════════
+   SCORE UI
+══════════════════════════════════════════ */
+function updateScoreUI(){
+  document.getElementById('ss1').textContent=G.scores[1];
+  document.getElementById('ss2').textContent=G.scores[2];
+  document.getElementById('gcnt').textContent='Game #'+G.gameNum;
+  document.getElementById('sdraw').textContent='🤝 '+G.scores.draws;
+  document.getElementById('sn1').textContent=G.names[1].toUpperCase().slice(0,10);
+  document.getElementById('sn2').textContent=G.names[2].toUpperCase().slice(0,10);
+  updateTurn();
+}
+
+function syncScorePhotos(){
+  [1,2].forEach(p=>{
+    const img=document.getElementById('spi'+p);
+    const em=document.getElementById('spe'+p);
+    if(G.photos[p]){img.src=G.photos[p];img.style.display='block';em.style.display='none';}
+    else{img.style.display='none';em.style.display='block';}
+  });
+}
+
+/* ══════════════════════════════════════════
+   POPUP
+══════════════════════════════════════════ */
+function showPopup(res){
+  const pop=document.getElementById('popup');
+  const box=document.getElementById('popupBox');
+  const img=document.getElementById('wpImg');
+  const em=document.getElementById('wpEmoji');
+  const ph=document.getElementById('wpPhoto');
+
+  box.classList.remove('bounce');
+  void box.offsetWidth; // reflow
+  box.classList.add('bounce');
+
+  if(res.winner===0){
+    document.getElementById('popTitle').textContent="🤝 It's a Draw!";
+    document.getElementById('popSub').textContent='Well played by both!';
+    ph.style.borderColor='var(--yellow)';
+    ph.style.boxShadow='0 0 32px #ffe60066';
+    em.textContent='🤝'; em.style.display='block'; img.style.display='none';
+  } else {
+    const nm=G.names[res.winner];
+    document.getElementById('popTitle').innerHTML='🎉 '+nm+' Wins!';
+    document.getElementById('popSub').innerHTML='🏆 Congratulations <b>'+nm+'</b>!';
+    ph.style.borderColor='var(--green)';
+    ph.style.boxShadow='0 0 36px #39ff1466';
+    if(G.photos[res.winner]){
+      img.src=G.photos[res.winner]; img.style.display='block'; em.style.display='none';
+    } else {
+      em.textContent=res.winner===1?'😊':'😎'; em.style.display='block'; img.style.display='none';
+    }
+    spawnConfetti();
+  }
+
+  document.getElementById('popScore').innerHTML=
+    '<span style="color:var(--cyan)">'+G.names[1]+': '+G.scores[1]+'</span> — '+
+    '<span style="color:var(--pink)">'+G.names[2]+': '+G.scores[2]+'</span>'+
+    '<br><span style="font-size:.78rem;color:rgba(255,255,255,.45)">Draws: '+G.scores.draws+'</span>';
+
+  pop.classList.add('show');
+}
+
+function closePopup(){ document.getElementById('popup').classList.remove('show'); document.getElementById('cbox').innerHTML=''; }
+function popPlayAgain(){ closePopup(); newGame(); }
+function popScores(){ closePopup(); nav('pg-scores'); }
+function popHome(){ closePopup(); nav('pg-welcome'); }
+
+function spawnConfetti(){
+  const box=document.getElementById('cbox');
+  box.innerHTML='';
+  const cols=['#ff006e','#00f5ff','#bf00ff','#39ff14','#ffe600','#ff6a00'];
+  for(let i=0;i<65;i++){
+    const d=document.createElement('div');
+    const sz=Math.random()*9+5;
+    d.style.cssText='position:absolute;width:'+sz+'px;height:'+sz+'px;background:'+cols[~~(Math.random()*cols.length)]+
+      ';left:'+(Math.random()*100)+'%;top:-15px;border-radius:'+(Math.random()>.5?'50%':'2px')+
+      ';animation:cfall '+(Math.random()*2+1.4)+'s '+(Math.random()*.9)+'s ease forwards;';
+    box.appendChild(d);
+  }
+}
+
+/* ══════════════════════════════════════════
+   GAME CONTROLS
+══════════════════════════════════════════ */
+function restartGame(){
+  sfx('click');
+  initBoard();
+}
+function newGame(){
+  sfx('click');
+  G.gameNum++;
+  initBoard();
+  updateScoreUI();
+}
+function resetScores(){
+  if(!confirm('Reset all scores to zero?')) return;
+  sfx('click');
+  G.scores={1:0,2:0,draws:0};
+  G.gameNum=1;
+  initBoard();
+  updateScoreUI();
+}
+function changePlayers(){
+  sfx('click');
+  nav('pg-setup');
+}
+
+/* ══════════════════════════════════════════
+   SCOREBOARD TABLE
+══════════════════════════════════════════ */
+function renderScores(){
+  const tb=document.getElementById('stbody');
+  const tot=G.scores[1]+G.scores[2]+G.scores.draws;
+  if(!tot){ tb.innerHTML='<tr><td colspan="6" style="color:rgba(255,255,255,.35);padding:26px;">No games yet</td></tr>'; return; }
+  const rows=[
+    {r:'🥇',nm:G.names[1],w:G.scores[1],d:G.scores.draws,tot,pct:Math.round(G.scores[1]/tot*100),col:'var(--cyan)'},
+    {r:'🥈',nm:G.names[2],w:G.scores[2],d:G.scores.draws,tot,pct:Math.round(G.scores[2]/tot*100),col:'var(--pink)'}
+  ].sort((a,b)=>b.w-a.w);
+  tb.innerHTML=rows.map(r=>`<tr>
+    <td style="font-size:1.1rem">${r.r}</td>
+    <td style="color:${r.col};font-weight:700">${r.nm}</td>
+    <td style="color:var(--green);font-weight:900">${r.w}</td>
+    <td style="color:var(--yellow)">${r.d}</td>
+    <td>${r.tot}</td>
+    <td style="color:${r.col}">${r.pct}%</td>
+  </tr>`).join('');
+}
+
+/* ══════════════════════════════════════════
+   ONLINE (Simulated)
+══════════════════════════════════════════ */
+function createRoom(){
+  sfx('click');
+  const code=Math.random().toString(36).substring(2,8).toUpperCase();
+  document.getElementById('codeText').textContent=code;
+  document.getElementById('codeBox').style.display='block';
+  const w=document.getElementById('waitBox'); w.style.display='flex';
+  setTimeout(()=>{
+    w.style.display='none';
+    alert('✅ Opponent connected! Starting game…');
+    G.mode='pvp'; startGame();
+  },3200);
+}
+function joinRoom(){
+  sfx('click');
+  const code=document.getElementById('roomIn').value.trim();
+  if(code.length<4){ alert('Enter a valid room code!'); return; }
+  const w=document.getElementById('waitBox'); w.style.display='flex';
+  setTimeout(()=>{
+    w.style.display='none';
+    alert('✅ Joined room '+code+'! Starting game…');
+    G.mode='pvp'; startGame();
+  },2200);
+}
+
+/* ══════════════════════════════════════════
+   KEYBOARD
+══════════════════════════════════════════ */
+document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='s') toggleSound(); });
+
+/* ══════════════════════════════════════════
+   BOOT — render empty board on load
+══════════════════════════════════════════ */
+renderBoard();
+</script>
+</body>
+</html>
